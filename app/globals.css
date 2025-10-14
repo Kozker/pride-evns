@@ -123,3 +123,9 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .masonry-tile {
+    will-change: transform, width, height, opacity;
+  }
+}
