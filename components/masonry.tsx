@@ -1,19 +1,35 @@
 "use client"
 
+"use client"
+
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { gsap } from "gsap"
 
 const useMedia = (queries, values, defaultValue) => {
-  const get = () => values[queries.findIndex((q) => matchMedia(q).matches)] ?? defaultValue
+  const getValue = () => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return defaultValue
+    }
 
-  const [value, setValue] = useState(get)
+    const index = queries.findIndex((query) => window.matchMedia(query).matches)
+    return values[index] ?? defaultValue
+  }
+
+  const [value, setValue] = useState(getValue)
 
   useEffect(() => {
-    const handler = () => setValue(get)
-    queries.forEach((q) => matchMedia(q).addEventListener("change", handler))
-    return () => queries.forEach((q) => matchMedia(q).removeEventListener("change", handler))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queries])
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return
+    }
+
+    const mediaQueryLists = queries.map((query) => window.matchMedia(query))
+    const handler = () => setValue(getValue())
+
+    mediaQueryLists.forEach((mediaQueryList) => mediaQueryList.addEventListener("change", handler))
+    handler()
+
+    return () => mediaQueryLists.forEach((mediaQueryList) => mediaQueryList.removeEventListener("change", handler))
+  }, [queries, values, defaultValue])
 
   return value
 }
@@ -192,27 +208,28 @@ const Masonry = ({
   }
 
   return (
-    <div ref={containerRef} className="relative w-full h-full">
-      {grid.map((item) => (
-        <div
-          key={item.id}
-          data-key={item.id}
-          className="absolute box-content"
-          style={{ willChange: "transform, width, height, opacity" }}
-          onClick={() => window.open(item.url, "_blank", "noopener")}
-          onMouseEnter={(e) => handleMouseEnter(item.id, e.currentTarget)}
-          onMouseLeave={(e) => handleMouseLeave(item.id, e.currentTarget)}
-        >
+    <div ref={containerRef} className="masonry-grid relative h-full w-full">
+      {grid.map((item) => {
+        const imageAlt = item.alt ?? (item.category ? `${item.category} showcase` : "Portfolio highlight")
+
+        return (
           <div
-            className="relative w-full h-full bg-cover bg-center rounded-[10px] shadow-[0px_10px_50px_-10px_rgba(0,0,0,0.2)] uppercase text-[10px] leading-[10px]"
-            style={{ backgroundImage: `url(${item.img})` }}
+            key={item.id}
+            data-key={item.id}
+            className="masonry-tile absolute box-content"
+            onClick={() => window.open(item.url, "_blank", "noopener")}
+            onMouseEnter={(event) => handleMouseEnter(item.id, event.currentTarget)}
+            onMouseLeave={(event) => handleMouseLeave(item.id, event.currentTarget)}
           >
-            {colorShiftOnHover && (
-              <div className="color-overlay absolute inset-0 rounded-[10px] bg-gradient-to-tr from-pink-500/50 to-sky-500/50 opacity-0 pointer-events-none" />
-            )}
+            <div className="masonry-media relative h-full w-full overflow-hidden rounded-[10px] shadow-[0px_10px_50px_-10px_rgba(0,0,0,0.2)] uppercase text-[10px] leading-[10px]">
+              <img src={item.img} alt={imageAlt} className="masonry-image-content h-full w-full rounded-[10px] object-cover object-center" />
+              {colorShiftOnHover && (
+                <div className="color-overlay absolute inset-0 pointer-events-none rounded-[10px] bg-gradient-to-tr from-pink-500/50 to-sky-500/50 opacity-0" />
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
