@@ -36,7 +36,7 @@
   --sidebar-accent: #1f1f1f;
   --sidebar-accent-foreground: #f9fafb;
   --sidebar-border: #27272a;
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: #f97316;
 }
 
 .dark {
